@@ -118,6 +118,7 @@ export default function Agenda() {
     queueMicrotask(() => {
       const today = new Date();
       setTodayIso(isoOf(today));
+      setYear(today.getFullYear());
       setViewMonth(today.getMonth());
       try {
         const p = localStorage.getItem(PREFS_KEY);
@@ -193,7 +194,7 @@ export default function Agenda() {
       }
       setSaveState("saving");
       try {
-        await Promise.all([
+        const results = await Promise.allSettled([
           ...puts.map(async ([r, j]) => {
             await putRow(r);
             synced.current.set(r.id, j);
@@ -207,7 +208,7 @@ export default function Agenda() {
             syncedColors.current.set(t, c);
           }),
         ]);
-        setSaveState("idle");
+        setSaveState(results.some((result) => result.status === "rejected") ? "error" : "idle");
       } catch {
         setSaveState("error");
       }
@@ -265,24 +266,28 @@ export default function Agenda() {
   const shown = useMemo(() => {
     const fresh = new Set(freshIds);
     const prefix = `${year}-${pad2(viewMonth + 1)}-`;
-    const old = sortRows(rows.filter((r) => !fresh.has(r.id)));
+    const old = sorted.filter((r) => !fresh.has(r.id));
     // Tanpa tanggal tetap tampil di daftar supaya tidak hilang.
     const base = old.filter((r) => {
       const iso = dmyToIso(r.date);
       return !iso || iso.startsWith(prefix);
     });
     const byId = new Map(rows.map((r) => [r.id, r]));
-    const added = freshIds.map((id) => byId.get(id)).filter((r): r is AgendaRow => !!r);
+    const added = freshIds.map((id) => byId.get(id)).filter((r): r is AgendaRow => {
+      if (!r) return false;
+      const iso = dmyToIso(r.date);
+      return !iso || iso.startsWith(prefix);
+    });
     const list = [...base, ...added];
     // Agenda bulan lain di tahun ini: tampil hanya di kalender, bertumpuk dari baris paling atas per bulan.
     const others: AgendaRow[][] = Array.from({ length: 12 }, () => []);
-    for (const r of old) {
+    for (const r of sorted) {
       const iso = dmyToIso(r.date);
       if (iso && iso.startsWith(`${year}-`) && !iso.startsWith(prefix)) others[Number(iso.slice(5, 7)) - 1].push(r);
     }
     const count = isList ? list.length : Math.max(list.length, ...others.map((o) => o.length));
     return { list, others: isList ? [] : others, count };
-  }, [rows, freshIds, year, viewMonth, isList]);
+  }, [rows, sorted, freshIds, year, viewMonth, isList]);
 
   const isDim = (r: AgendaRow) => !matches(r) || (topicFilter !== null && r.topic.trim() !== topicFilter);
   const markOf = (r: AgendaRow): Mark | null => {

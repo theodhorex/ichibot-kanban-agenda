@@ -9,6 +9,7 @@ export type AgendaRow = {
   lampiran: Attachment[];
 };
 
+export const MAX_ATTACHMENTS = 20;
 export const ATTACHMENT_TYPES = ["Undangan", "Link Meeting", "Surat Tugas", "Lainnya"];
 
 // Data lama (versi sebelum popup) memakai satu string `link`.

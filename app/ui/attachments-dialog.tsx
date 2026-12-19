@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ATTACHMENT_TYPES, safeHref, type Attachment } from "../lib/agenda-data";
+import { ATTACHMENT_TYPES, MAX_ATTACHMENTS, safeHref, type Attachment } from "../lib/agenda-data";
 import { IconFile, IconPlus, IconSpinner, IconTrash, IconUpload } from "./icons";
 import { Modal } from "./popup";
 
@@ -50,6 +50,10 @@ export default function AttachmentsDialog({
 
   const handleUploadNew = async (files: FileList | null) => {
     if (!files?.length) return;
+    if (filled.length + files.length > MAX_ATTACHMENTS) {
+      setUploadErr(`Maksimal ${MAX_ATTACHMENTS} lampiran per agenda.`);
+      return;
+    }
     setUploadErr("");
     setUploading(true);
     try {
@@ -76,91 +80,94 @@ export default function AttachmentsDialog({
           Tambahkan tautan (undangan, link meeting, surat tugas) atau unggah file (maks. 10 MB). Alamat tanpa{" "}
           <code className="rounded bg-surface-3 px-1">https://</code> dilengkapi otomatis.
         </p>
-        <ul className="flex flex-col gap-2">
-          {items.map((a, i) => {
-            const isUpload = a.url.startsWith("/uploads/");
-            return (
-              <li key={i} className="flex items-center gap-2">
-                <select
-                  value={a.type}
-                  onChange={(e) => patch(i, { type: e.target.value })}
-                  className="field w-[144px] flex-none"
-                  aria-label={`Jenis lampiran ${i + 1}`}
-                >
-                  {Array.from(new Set([...ATTACHMENT_TYPES, a.type])).map((t) => (
-                    <option key={t}>{t}</option>
-                  ))}
-                </select>
-                {isUpload ? (
-                  <div className="field flex min-w-0 flex-1 items-center gap-2 bg-surface-2">
-                    <IconFile size={15} className="flex-none text-primary" />
-                    <span className="min-w-0 flex-1 truncate text-[13px] font-medium" title={a.url}>
-                      {a.name ?? a.url.replace(/^\/uploads\//, "")}
-                    </span>
-                  </div>
-                ) : (
-                  <input
-                    value={a.url}
-                    onChange={(e) => patch(i, { url: e.target.value, name: undefined })}
-                    placeholder="https://…"
-                    aria-label={`Alamat lampiran ${i + 1}`}
-                    aria-invalid={i === badIdx}
-                    className="field min-w-0 flex-1"
-                  />
-                )}
-                <label
-                  className={`btn btn-ghost btn-icon flex-none cursor-pointer ${uploading ? "pointer-events-none opacity-50" : ""}`}
-                  title="Unggah file untuk baris ini"
-                >
-                  <input
-                    type="file"
-                    className="sr-only"
-                    disabled={uploading}
-                    onChange={(e) => {
-                      const f = e.target.files?.[0];
-                      e.target.value = "";
-                      void handleUploadRow(i, f);
-                    }}
-                  />
-                  <IconUpload size={15} />
-                </label>
-                <button
-                  type="button"
-                  onClick={() => setItems((xs) => xs.filter((_, idx) => idx !== i))}
-                  aria-label={`Hapus lampiran ${i + 1}`}
-                  className="btn btn-ghost btn-danger btn-icon flex-none"
-                >
-                  <IconTrash />
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setItems((xs) => [...xs, { type: ATTACHMENT_TYPES[0], url: "" }])}
-            className="btn btn-sm border-dashed text-primary"
-          >
-            <IconPlus size={14} /> Tambah link
-          </button>
-          <label className={`btn btn-sm cursor-pointer border-dashed text-primary ${uploading ? "pointer-events-none opacity-60" : ""}`}>
-            <input
-              type="file"
-              multiple
-              className="sr-only"
-              disabled={uploading}
-              onChange={(e) => {
-                const files = e.target.files;
-                void handleUploadNew(files).then(() => {
-                  e.target.value = "";
-                });
-              }}
-            />
-            {uploading ? <IconSpinner size={14} /> : <IconUpload size={14} />}
-            {uploading ? "Mengunggah…" : "Upload file"}
-          </label>
-        </div>
+        <fieldset disabled={uploading} className="min-w-0">
+          <ul className="flex flex-col gap-2">
+            {items.map((a, i) => {
+              const isUpload = a.url.startsWith("/uploads/");
+              return (
+                <li key={i} className="flex items-center gap-2">
+                  <select
+                    value={a.type}
+                    onChange={(e) => patch(i, { type: e.target.value })}
+                    className="field w-[144px] flex-none"
+                    aria-label={`Jenis lampiran ${i + 1}`}
+                  >
+                    {Array.from(new Set([...ATTACHMENT_TYPES, a.type])).map((t) => (
+                      <option key={t}>{t}</option>
+                    ))}
+                  </select>
+                  {isUpload ? (
+                    <div className="field flex min-w-0 flex-1 items-center gap-2 bg-surface-2">
+                      <IconFile size={15} className="flex-none text-primary" />
+                      <span className="min-w-0 flex-1 truncate text-[13px] font-medium" title={a.url}>
+                        {a.name ?? a.url.replace(/^\/uploads\//, "")}
+                      </span>
+                    </div>
+                  ) : (
+                    <input
+                      value={a.url}
+                      onChange={(e) => patch(i, { url: e.target.value, name: undefined })}
+                      placeholder="https://…"
+                      aria-label={`Alamat lampiran ${i + 1}`}
+                      aria-invalid={i === badIdx}
+                      className="field min-w-0 flex-1"
+                    />
+                  )}
+                  <label
+                    className={`btn btn-ghost btn-icon flex-none cursor-pointer ${uploading ? "pointer-events-none opacity-50" : ""}`}
+                    title="Unggah file untuk baris ini"
+                  >
+                    <input
+                      type="file"
+                      className="sr-only"
+                      disabled={uploading}
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        e.target.value = "";
+                        void handleUploadRow(i, f);
+                      }}
+                    />
+                    <IconUpload size={15} />
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setItems((xs) => xs.filter((_, idx) => idx !== i))}
+                    aria-label={`Hapus lampiran ${i + 1}`}
+                    className="btn btn-ghost btn-danger btn-icon flex-none"
+                  >
+                    <IconTrash />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={uploading || items.length >= MAX_ATTACHMENTS}
+              onClick={() => setItems((xs) => [...xs, { type: ATTACHMENT_TYPES[0], url: "" }])}
+              className="btn btn-sm border-dashed text-primary"
+            >
+              <IconPlus size={14} /> Tambah link
+            </button>
+            <label className={`btn btn-sm cursor-pointer border-dashed text-primary ${uploading ? "pointer-events-none opacity-60" : ""}`}>
+              <input
+                type="file"
+                multiple
+                className="sr-only"
+                disabled={uploading}
+                onChange={(e) => {
+                  const files = e.target.files;
+                  void handleUploadNew(files).then(() => {
+                    e.target.value = "";
+                  });
+                }}
+              />
+              {uploading ? <IconSpinner size={14} /> : <IconUpload size={14} />}
+              {uploading ? "Mengunggah…" : "Upload file"}
+            </label>
+          </div>
+        </fieldset>
         {uploadErr && (
           <p role="alert" className="mt-2 text-[13px] text-danger">
             {uploadErr}
@@ -178,7 +185,7 @@ export default function AttachmentsDialog({
         </button>
         <button
           type="button"
-          disabled={badIdx >= 0 || uploading}
+          disabled={badIdx >= 0 || filled.length > MAX_ATTACHMENTS || uploading}
           onClick={() =>
             onSave(
               filled.map((a) => ({

@@ -1,4 +1,4 @@
-import { dmyToIso, isoToDmy, safeHref, type AgendaRow, type Attachment } from "../lib/agenda-data";
+import { MAX_ATTACHMENTS, dmyToIso, isoToDmy, safeHref, type AgendaRow, type Attachment } from "../lib/agenda-data";
 import type { agenda } from "./schema";
 
 type DbRow = typeof agenda.$inferSelect;
@@ -25,7 +25,7 @@ export function parseRow(input: unknown, id: string): { row: AgendaRow } | { err
   if (date === null || (date !== "" && !dmyToIso(date))) return { error: "date harus dd/mm/yyyy" };
 
   const raw = input.lampiran ?? [];
-  if (!Array.isArray(raw) || raw.length > 20) return { error: "lampiran maksimal 20 item" };
+  if (!Array.isArray(raw) || raw.length > MAX_ATTACHMENTS) return { error: `lampiran maksimal ${MAX_ATTACHMENTS} item` };
   const lampiran: Attachment[] = [];
   for (const a of raw) {
     if (!isObj(a) || typeof a.type !== "string" || typeof a.url !== "string" || a.type.length > 40 || a.url.length > 2000)
