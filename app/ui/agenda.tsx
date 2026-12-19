@@ -88,7 +88,7 @@ export default function Agenda() {
   const [exporting, setExporting] = useState(false);
   const [detailId, setDetailId] = useState<string | null>(null);
   const [topicFilter, setTopicFilter] = useState<string | null>(null);
-  const [viewMonth, setViewMonth] = useState(() => new Date().getMonth()); // bulan yang daftar agendanya ditampilkan
+  const [viewMonth, setViewMonth] = useState(0); // bulan yang daftar agendanya ditampilkan
   const [freshIds, setFreshIds] = useState<string[]>([]); // baris yang ditulis di sesi ini: tetap di bawah, urut penulisan
   const [viewH, setViewH] = useState(600);
   const [picker, setPicker] = useState<Picker>(null);
@@ -116,7 +116,9 @@ export default function Agenda() {
   // Preferensi tampilan (per browser) dibaca setelah mount agar tidak beda dengan HTML server.
   useEffect(() => {
     queueMicrotask(() => {
-      setTodayIso(isoOf(new Date()));
+      const today = new Date();
+      setTodayIso(isoOf(today));
+      setViewMonth(today.getMonth());
       try {
         const p = localStorage.getItem(PREFS_KEY);
         if (p) setPrefs(parsePrefs(JSON.parse(p)));
