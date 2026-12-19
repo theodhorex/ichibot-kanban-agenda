@@ -48,6 +48,10 @@ export const toDb = (r: AgendaRow) => ({
 });
 
 export function fromDb(r: DbRow): AgendaRow {
+  return fromDbWithDate(r, r.tanggal ? isoToDmy(r.tanggal) : "");
+}
+
+export function fromDbWithDate(r: DbRow, date: string): AgendaRow {
   let lampiran: Attachment[] = [];
   try {
     const v = JSON.parse(r.lampiran);
@@ -57,7 +61,7 @@ export function fromDb(r: DbRow): AgendaRow {
     id: r.id,
     kegiatan: r.kegiatan,
     topic: r.topic,
-    date: r.tanggal ? isoToDmy(r.tanggal) : "",
+    date,
     jam: r.jam,
     lampiran,
   };
